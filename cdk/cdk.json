@@ -1,0 +1,9 @@
+{
+  "app": "npm run -s build && node dist/bin/app.js",
+  "watch": {
+    "include": ["bin/**", "lib/**", "../game/**", "lambda/**"]
+  },
+  "context": {
+    "@aws-cdk/core:enableDiffNoFail": true
+  }
+}
