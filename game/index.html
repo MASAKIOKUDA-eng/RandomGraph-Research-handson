@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>VPC Random Graph Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 data-i18n="title">VPC ランダムグラフ・ゲーム</h1>
+    <button id="lang" type="button" class="ghost">English</button>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls" aria-labelledby="controls-h">
+      <h2 id="controls-h" data-i18n="controls">設定</h2>
+
+      <label for="n"><span data-i18n="nLabel">VPC の数（n）</span>：<output id="nOut">60</output></label>
+      <input id="n" type="range" min="10" max="200" step="1" value="60">
+
+      <label for="p"><span data-i18n="pLabel">ピアリングを張る確率（p）</span>：<output id="pOut">0.020</output></label>
+      <input id="p" type="range" min="0" max="0.1" step="0.001" value="0.02">
+
+      <p class="hint"><span data-i18n="avgDeg">1つの VPC あたりの平均ピアリング数（n−1）×p</span> = <strong id="cOut">1.18</strong></p>
+
+      <fieldset>
+        <legend data-i18n="mode">通信のルール</legend>
+        <label class="radio"><input type="radio" name="mode" value="peering" checked> <span data-i18n="modePeering">VPC ピアリング（直接つながった相手だけ）</span></label>
+        <label class="radio"><input type="radio" name="mode" value="transit"> <span data-i18n="modeTransit">推移的ルーティング（Transit Gateway のように中継できる）</span></label>
+      </fieldset>
+
+      <div class="buttons">
+        <button id="gen" type="button" data-i18n="generate">ランダムにつなぐ</button>
+        <button id="export" type="button" class="ghost" data-i18n="export">JSON を書き出す</button>
+      </div>
+      <p class="seed"><span data-i18n="seed">シード</span>：<code id="seedOut">-</code></p>
+    </section>
+
+    <section class="panel board" aria-labelledby="board-h">
+      <h2 id="board-h" data-i18n="board">VPC のつながり</h2>
+      <canvas id="graph" width="640" height="480" role="img" aria-label="VPC graph"></canvas>
+      <dl class="stats">
+        <div><dt data-i18n="edges">ピアリングの本数</dt><dd id="sEdges">-</dd></div>
+        <div><dt data-i18n="components">つながりのかたまり（連結成分）の数</dt><dd id="sComp">-</dd></div>
+        <div><dt data-i18n="giant">いちばん大きなかたまり</dt><dd id="sGiant">-</dd></div>
+        <div><dt data-i18n="reach">通信できる VPC の組み合わせ</dt><dd id="sReach">-</dd></div>
+      </dl>
+      <p class="legend"><span class="dot giant"></span><span data-i18n="legendGiant">いちばん大きなかたまり</span> <span class="dot other"></span><span data-i18n="legendOther">それ以外</span></p>
+    </section>
+
+    <section class="panel challenge" aria-labelledby="ch-h">
+      <h2 id="ch-h" data-i18n="challenge">予想チャレンジ</h2>
+      <p data-i18n="challengeText">n 個の VPC の半分以上が1つのかたまりにつながるのは、平均ピアリング数がいくつを超えたときでしょう？</p>
+      <label for="guess"><span data-i18n="guess">あなたの予想（平均ピアリング数）</span>：<output id="guessOut">2.0</output></label>
+      <input id="guess" type="range" min="0.2" max="4" step="0.1" value="2">
+      <div class="buttons">
+        <button id="check" type="button" data-i18n="check">シミュレーションで確かめる</button>
+      </div>
+      <canvas id="curve" width="640" height="300" role="img" aria-label="phase transition curve"></canvas>
+      <p id="result" class="result" aria-live="polite"></p>
+    </section>
+
+    <section class="panel mesh" aria-labelledby="mesh-h">
+      <h2 id="mesh-h" data-i18n="mesh">全部の VPC を通信させるには？</h2>
+      <table>
+        <thead><tr><th></th><th data-i18n="meshPeering">ピアリングだけ（フルメッシュ）</th><th data-i18n="meshTgw">Transit Gateway</th></tr></thead>
+        <tbody><tr><th data-i18n="meshCount">必要な接続の数</th><td id="mPeer">-</td><td id="mTgw">-</td></tr></tbody>
+      </table>
+      <p class="hint" data-i18n="meshNote">ピアリングは推移しないので、全部の組み合わせに1本ずつ必要です。Transit Gateway は VPC ごとに1つのアタッチメントで済みます（ルートテーブルの設定によります）。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="footer">ブラウザの中だけで計算しています。データはどこにも送りません。</p>
+  </footer>
+  <script src="game.js"></script>
+</body>
+</html>
