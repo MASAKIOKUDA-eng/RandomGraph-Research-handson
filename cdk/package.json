@@ -15,7 +15,7 @@
     "destroy:all": "cdkd destroy --all"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.278.0",
+    "aws-cdk-lib": "2.279.0",
     "constructs": "10.8.1"
   },
   "devDependencies": {
@@ -25,5 +25,10 @@
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "11.0.10"
+    }
   }
 }
