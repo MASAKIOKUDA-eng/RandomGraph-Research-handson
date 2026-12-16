@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>VPC ピアリングの棚卸しと費用の比較</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>VPC ピアリングの棚卸しと費用の比較</h1>
+    <p class="lead">ピアリングの一覧から「つながっている」と「通信できる」の差を数え、Transit Gateway に移したときの月額の目安と並べます。</p>
+    <p class="notice">読み込んだデータはこのページの中だけで集計し、外部には送りません（通信はブラウザの設定で禁止しています）。VPC ID は読み込んだ時点で番号に置き換え、アカウント ID と CIDR は使いません。</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="input-title">
+      <h2 id="input-title">1. 入力</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-file" aria-selected="true" aria-controls="panel-file">自分の環境を読み込む</button>
+        <button type="button" role="tab" id="tab-random" aria-selected="false" aria-controls="panel-random">ランダムに作る</button>
+      </div>
+
+      <div id="panel-file" role="tabpanel" aria-labelledby="tab-file">
+        <p class="hint">リージョンごとに <code>aws ec2 describe-vpc-peering-connections --region ap-northeast-1 --output json &gt; peering-apne1.json</code> で取ったファイルを選びます（複数可、1ファイル5MBまで）。</p>
+        <label class="file">JSON ファイル <input type="file" id="file-input" accept=".json,application/json" multiple></label>
+        <details>
+          <summary>貼り付けて読み込む</summary>
+          <textarea id="paste-input" rows="6" spellcheck="false" aria-label="describe-vpc-peering-connections の JSON"></textarea>
+          <button type="button" id="paste-load">貼り付けた JSON を読み込む</button>
+        </details>
+      </div>
+
+      <div id="panel-random" role="tabpanel" aria-labelledby="tab-random" hidden>
+        <div class="grid">
+          <label>VPC の数 <input type="number" id="rand-n" min="2" max="2000" step="1" value="60"></label>
+          <label>平均のピアリング数 c <input type="number" id="rand-c" min="0" max="20" step="0.25" value="2"></label>
+          <label>乱数の種 <input type="number" id="rand-seed" min="0" max="999999" step="1" value="2026"></label>
+        </div>
+        <button type="button" id="rand-make">作る</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <button type="button" id="clear" class="secondary">読み込んだ内容を消す</button>
+    </section>
+
+    <section aria-labelledby="inv-title">
+      <h2 id="inv-title">2. 棚卸し</h2>
+      <div class="cards" id="inv-cards"></div>
+      <p class="caption">同じかたまり（連結成分）にいる VPC の組み合わせのうち、直接ピアリングしている組み合わせだけが通信できます。ピアリングは推移しないためです。</p>
+      <div class="charts">
+        <figure>
+          <figcaption>次数（1つの VPC のピアリング数）の分布</figcaption>
+          <svg id="degree-chart" viewBox="0 0 480 220" role="img" aria-label="次数の分布"></svg>
+        </figure>
+        <figure>
+          <figcaption>連結成分の大きさ（大きい順、上位20）</figcaption>
+          <svg id="component-chart" viewBox="0 0 480 220" role="img" aria-label="連結成分の大きさ"></svg>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="cost-title">
+      <h2 id="cost-title">3. 費用の比較（月額の目安、USD）</h2>
+      <div class="grid">
+        <label>VPC 間の通信量（GB／月） <input type="number" id="gb" min="0" step="100" value="1000"></label>
+        <label>そのうち AZ をまたぐ割合（%） <input type="number" id="share" min="0" max="100" step="5" value="50"></label>
+        <label>TGW アタッチメント（USD／時間） <input type="number" id="attach-rate" min="0" step="0.001" value="0.05"></label>
+        <label>TGW データ処理（USD／GB） <input type="number" id="proc-rate" min="0" step="0.001" value="0.02"></label>
+        <label>ピアリングの AZ 間転送（USD／GB、片方向） <input type="number" id="az-rate" min="0" step="0.001" value="0.01"></label>
+        <label>1か月の時間 <input type="number" id="hours" min="1" step="1" value="730"></label>
+      </div>
+      <p class="hint">既定の単価は AWS の料金ページとドキュメントの例の値です（Transit Gateway は米国東部（オハイオ）の例）。使うリージョンの単価は AWS Pricing Calculator で確認して書き換えてください。</p>
+      <div class="cards" id="cost-cards"></div>
+      <figure>
+        <figcaption>通信量を変えたときの月額（横軸：GB／月）</figcaption>
+        <svg id="cost-chart" viewBox="0 0 960 280" role="img" aria-label="通信量と月額のグラフ"></svg>
+      </figure>
+      <p class="caption">ピアリングは時間料金がかからず、同じ AZ の中の通信は無料です。Transit Gateway は、つないだ VPC どうしが全部届くかわりに、アタッチメントの時間料金とデータ処理料がかかります。費用には、ピアリングの本数を管理する手間やクォータの申請は入っていません。</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>集計の考え方は「ランダムグラフで読む AWS のネットワーク」の記事と同じです。結果は目安で、請求額の予測ではありません。</p>
+  </footer>
+
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
