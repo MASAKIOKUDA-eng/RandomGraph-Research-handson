@@ -113,7 +113,7 @@
     if (!result) { clear($('cost-chart')); return; }
     const p = {
       attachments: result.vpcs,
-      attachRate: num('attach-rate', 0.05),
+      attachRate: num('attach-rate', 0.07),
       hours: num('hours', 730),
       tgwProcRate: num('proc-rate', 0.02),
       peeringAzRate: num('az-rate', 0.01),

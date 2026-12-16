@@ -66,12 +66,12 @@
       <div class="grid">
         <label>VPC 間の通信量（GB／月） <input type="number" id="gb" min="0" step="100" value="1000"></label>
         <label>そのうち AZ をまたぐ割合（%） <input type="number" id="share" min="0" max="100" step="5" value="50"></label>
-        <label>TGW アタッチメント（USD／時間） <input type="number" id="attach-rate" min="0" step="0.001" value="0.05"></label>
+        <label>TGW アタッチメント（USD／時間） <input type="number" id="attach-rate" min="0" step="0.001" value="0.07"></label>
         <label>TGW データ処理（USD／GB） <input type="number" id="proc-rate" min="0" step="0.001" value="0.02"></label>
         <label>ピアリングの AZ 間転送（USD／GB、片方向） <input type="number" id="az-rate" min="0" step="0.001" value="0.01"></label>
         <label>1か月の時間 <input type="number" id="hours" min="1" step="1" value="730"></label>
       </div>
-      <p class="hint">既定の単価は AWS の料金ページとドキュメントの例の値です（Transit Gateway は米国東部（オハイオ）の例）。使うリージョンの単価は AWS Pricing Calculator で確認して書き換えてください。</p>
+      <p class="hint">既定の単価は、Transit Gateway がアジアパシフィック（東京）の料金ページの値（2026年12月16日に確認）、ピアリングの AZ 間転送が AWS のドキュメントの例の値です。使うリージョンの単価は料金ページか AWS Pricing Calculator で確認して書き換えてください。</p>
       <div class="cards" id="cost-cards"></div>
       <figure>
         <figcaption>通信量を変えたときの月額（横軸：GB／月）</figcaption>
