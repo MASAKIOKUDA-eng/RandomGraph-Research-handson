@@ -87,3 +87,23 @@ test('月額の計算：ピアリングは AZ をまたぐ分の送受信、TGW 
   assert.equal(series.length, 5);
   assert.equal(series[0].peering, 0);
 });
+
+test('検証用の小さな町（ハブ1つ＋家3つ）で期待する数字', () => {
+  const inv = G.createInventory();
+  inv.addJson(JSON.stringify({ VpcPeeringConnections: [
+    peering('vpc-0000000a', 'vpc-0000000b'),
+    peering('vpc-0000000a', 'vpc-0000000c'),
+    peering('vpc-0000000a', 'vpc-0000000d'),
+  ] }));
+  const r = G.analyze(inv.toGraph());
+  assert.equal(r.vpcs, 4);
+  assert.equal(r.peeringPairs, 3);
+  assert.equal(r.components, 1);
+  assert.equal(r.pairsInComponents, 6);
+  assert.equal(r.missingInComponents, 3);
+  assert.equal(r.twoHopOnly, 3);
+  assert.equal(r.maxDegree, 3);
+  const c = G.monthlyCost({ attachments: 4, attachRate: 0.07, hours: 730, tgwProcRate: 0.02, peeringAzRate: 0.01, gb: 0, crossAzShare: 0.5 });
+  assert.equal(c.peering, 0);
+  assert.ok(Math.abs(c.tgw - 204.4) < 1e-9);
+});

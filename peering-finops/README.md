@@ -20,6 +20,25 @@
 
 `sample/peering-sample.json` は架空の ID で作ったサンプルです。
 
+## ピアリングがない環境で試す（検証用の小さな町）
+
+`verify/` のスクリプトで、検証用の VPC 4つ（ハブ1つと家3つ）と、ハブから3本のピアリングを作って試せます。AWS CloudShell での実行を想定しています。
+
+```bash
+bash verify/create.sh ap-northeast-1      # 作る（yes で確定）
+aws ec2 describe-vpc-peering-connections --region ap-northeast-1 \
+  --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
+bash verify/delete.sh ap-northeast-1      # 消す（yes で確定）
+```
+
+- サブネット、インターネットゲートウェイ、インスタンスは作らず、通信もしません
+- 作るものには `Project=peering-finops-verify` と `RunId` のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
+- VPC は既定で1リージョン5つまで（デフォルト VPC を含む）です。超える場合は作る前に止まります
+- CIDR は `10.250.0.0/24`〜`10.250.3.0/24` を使います
+- 必要な権限：`ec2:CreateVpc`、`ec2:CreateTags`、`ec2:DescribeVpcs`、`ec2:CreateVpcPeeringConnection`、`ec2:AcceptVpcPeeringConnection`、`ec2:DescribeVpcPeeringConnections`、`ec2:DeleteVpcPeeringConnection`、`ec2:DeleteVpc`、`servicequotas:GetServiceQuota`（読めなければ上限を5として扱います）
+
+期待する結果は、VPC 4、ピアリング 3、連結成分 1、同じ成分なのに直接ピアリングがない組み合わせ 3（50.0%）、そのうち1つ経由で届く組み合わせ 3、いちばん多いピアリング数 3 です（`test/graph.test.js` で確認しています）。
+
 ## 安全のための設計
 
 - 外部と通信しません。Content Security Policy で `connect-src 'none'` にしていて、外部のライブラリも読み込みません
