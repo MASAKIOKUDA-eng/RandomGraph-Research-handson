@@ -1,0 +1,358 @@
+{
+  "VpcPeeringConnections": [
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000000",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000002",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000001",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000003",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000002",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000004",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000003",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000005",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000004",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000006",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000005",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000007",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000006",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000008",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000007",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000009",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000008",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-0000000a",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000009",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-0000000b",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000a",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-0000000c",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000b",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000001",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-0000000d",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000c",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000002",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000003",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000d",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000004",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000005",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000e",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-0000000e",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-0000000f",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-0000000000000000f",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-0000000f",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000010",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000010",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000011",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000012",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000011",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000013",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000014",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000012",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000014",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000015",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000013",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000015",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000013",
+        "OwnerId": "000000000000",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "active",
+        "Message": "Active"
+      }
+    },
+    {
+      "VpcPeeringConnectionId": "pcx-00000000000000ff",
+      "RequesterVpcInfo": {
+        "VpcId": "vpc-00000016",
+        "Region": "ap-northeast-1"
+      },
+      "AccepterVpcInfo": {
+        "VpcId": "vpc-00000017",
+        "Region": "ap-northeast-1"
+      },
+      "Status": {
+        "Code": "deleted"
+      }
+    }
+  ]
+}

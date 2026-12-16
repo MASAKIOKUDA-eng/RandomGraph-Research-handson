@@ -1,0 +1,66 @@
+# VPC ピアリングの棚卸しと費用の比較
+
+`aws ec2 describe-vpc-peering-connections` の出力を読み込み、次の2つを表示するブラウザのページです。
+
+- 棚卸し：VPC の数、ピアリングの本数、連結成分、同じ連結成分にいるのに直接ピアリングがない組み合わせ（そのうち1つ経由すれば届くもの）、次数の分布、クォータ（既定50、上限125）に近い VPC
+- 費用の比較：同じ VPC を Transit Gateway につないだ場合の月額の目安を、今のピアリングと並べる
+
+環境のデータがなくても、VPC の数と平均のピアリング数からランダムに作って試せます（G(n, p)）。
+
+## 使い方
+
+1. 読み取りだけの権限で、リージョンごとに一覧を取ります（2026年12月時点の AWS CLI v2）
+
+   ```bash
+   aws ec2 describe-vpc-peering-connections --region ap-northeast-1 --output json > peering-apne1.json
+   ```
+
+2. このフォルダの `index.html` をブラウザで開き、ファイルを選びます。`file://` で開けないブラウザでは、このフォルダで `python3 -m http.server 8000 --bind 127.0.0.1` を実行して `http://127.0.0.1:8000/` を開きます
+3. 費用の単価の既定値は、Transit Gateway がアジアパシフィック（東京）の料金ページの値（アタッチメント 0.07 USD／時間、データ処理 0.02 USD／GB、2026年12月16日に確認）、ピアリングの AZ 間転送がドキュメントの例の値（0.01 USD／GB、片方向）です。使うリージョンの値は料金ページか AWS Pricing Calculator で確認して書き換えてください
+
+`sample/peering-sample.json` は架空の ID で作ったサンプルです。
+
+## ピアリングがない環境で試す（検証用の小さな町）
+
+`verify/` のスクリプトで、検証用の VPC 4つ（ハブ1つと家3つ）と、ハブから3本のピアリングを作って試せます。AWS CloudShell での実行を想定しています。
+
+```bash
+bash verify/create.sh ap-northeast-1      # 作る（yes で確定）
+aws ec2 describe-vpc-peering-connections --region ap-northeast-1 \
+  --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
+bash verify/delete.sh ap-northeast-1      # 消す（yes で確定）
+```
+
+- サブネット、インターネットゲートウェイ、インスタンスは作らず、通信もしません
+- 作るものには `Project=peering-finops-verify` と `RunId` のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
+- VPC は既定で1リージョン5つまで（デフォルト VPC を含む）です。超える場合は作る前に止まります
+- CIDR は `10.250.0.0/24`〜`10.250.3.0/24` を使います
+- 必要な権限：`ec2:CreateVpc`、`ec2:CreateTags`、`ec2:DescribeVpcs`、`ec2:CreateVpcPeeringConnection`、`ec2:AcceptVpcPeeringConnection`、`ec2:DescribeVpcPeeringConnections`、`ec2:DeleteVpcPeeringConnection`、`ec2:DeleteVpc`、`servicequotas:GetServiceQuota`（読めなければ上限を5として扱います）
+
+期待する結果は、VPC 4、ピアリング 3、連結成分 1、同じ成分なのに直接ピアリングがない組み合わせ 3（50.0%）、そのうち1つ経由で届く組み合わせ 3、いちばん多いピアリング数 3 です（`test/graph.test.js` で確認しています）。
+
+## 安全のための設計
+
+- 外部と通信しません。Content Security Policy で `connect-src 'none'` にしていて、外部のライブラリも読み込みません
+- VPC ID は読み込んだ時点で番号に置き換え、元の ID は保持しません。アカウント ID、CIDR、タグは読みません
+- 表示は `textContent` と DOM の組み立てだけで行い、HTML の文字列を使いません
+- 1ファイル5MBまで、VPC は3000個までにしています。ブラウザの保存領域（localStorage）も使いません
+- 取った JSON ファイルにはアカウント ID や CIDR が入っています。リポジトリやチャットに貼らず、使い終わったら消してください
+
+## 費用の計算
+
+| 構成 | 月額の目安 |
+|---|---|
+| ピアリング | 通信量 × AZ をまたぐ割合 × AZ 間の転送料 × 2（送信と受信） |
+| Transit Gateway | VPC の数 × アタッチメントの時間料金 × 1か月の時間 ＋ 通信量 × データ処理料 |
+
+- 同じ AZ の中のピアリングの通信は無料です。Transit Gateway を通る同じリージョン内の AZ 間の転送も無料です
+- リージョンをまたぐ通信、Transit Gateway 本体の料金、ピアリングを管理する手間は入っていません。請求額の予測ではなく、構成を比べるための目安です
+
+## テスト
+
+依存はありません。このフォルダで、Node.js 22 の標準のテストを実行します。
+
+```bash
+node --test
+```
