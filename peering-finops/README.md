@@ -22,7 +22,14 @@
 
 ## ピアリングがない環境で試す（検証用の小さな町）
 
-`verify/` のスクリプトで、検証用の VPC 4つ（ハブ1つと家3つ）と、ハブから3本のピアリングを作って試せます。AWS CloudShell での実行を想定しています。
+`verify/` のスクリプトで、検証用の VPC 4つとピアリングを作って試せます。AWS CloudShell での実行を想定しています。町の形は2種類から選べます。
+
+| 町の形 | 作るもの | 結果（下の「町の形と費用」の条件のとき） |
+|---|---|---|
+| `hub`（既定） | ハブ1つ＋家3つ、ハブから3本 | ピアリングが安い（今の構成のまま） |
+| `mesh` | 家4つをすべてつなぐ6本 | Transit Gateway が安い |
+
+VPC の数は同じ4つなので、Transit Gateway の月額はどちらの町でも同じです。違いはピアリングの本数だけです。
 
 CloudShell には、このリポジトリのファイルは入っていません。次の順に進めます。
 
@@ -38,7 +45,8 @@ CloudShell には、このリポジトリのファイルは入っていません
 2. 町を作り、一覧を取ります（以降のコマンドはすべて `peering-finops` フォルダで実行します）
 
    ```bash
-   bash verify/create.sh ap-northeast-1      # 作る（yes で確定）
+   bash verify/create.sh ap-northeast-1 hub    # ハブ型の町を作る（yes で確定）
+   # bash verify/create.sh ap-northeast-1 mesh # 全結合の町を作るときはこちら
    aws ec2 describe-vpc-peering-connections --region ap-northeast-1 \
      --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
    ```
@@ -54,13 +62,42 @@ CloudShell には、このリポジトリのファイルは入っていません
 
    PC に保存した `peering-verify.json` も消してください（アカウント ID が入っています）。
 
+   もう一方の町を試すときは、先に `delete.sh` で今の町を消してから、手順2からやり直します（町は一度に1つだけ作れます）。
+
 - サブネット、インターネットゲートウェイ、インスタンスは作らず、通信もしません
-- 作るものには `Project=peering-finops-verify` と `RunId` のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
+- 作るものには `Project=peering-finops-verify`、`RunId`、`Shape`（`hub` か `mesh`）のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
 - VPC は既定で1リージョン5つまで（デフォルト VPC を含む）です。超える場合は作る前に止まります
 - CIDR は `10.250.0.0/24`〜`10.250.3.0/24` を使います
 - 必要な権限：`ec2:CreateVpc`、`ec2:CreateTags`、`ec2:DescribeVpcs`、`ec2:CreateVpcPeeringConnection`、`ec2:AcceptVpcPeeringConnection`、`ec2:DescribeVpcPeeringConnections`、`ec2:DeleteVpcPeeringConnection`、`ec2:DeleteVpc`、`servicequotas:GetServiceQuota`（読めなければ上限を5として扱います）
 
-期待する結果は、VPC 4、ピアリング 3、連結成分 1、同じ成分なのに直接ピアリングがない組み合わせ 3（50.0%）、そのうち1つ経由で届く組み合わせ 3、いちばん多いピアリング数 3 です（`test/graph.test.js` で確認しています）。
+### 期待する結果
+
+| 項目 | `hub` | `mesh` |
+|---|---|---|
+| VPC | 4 | 4 |
+| ピアリング | 3 | 6 |
+| 連結成分 | 1 | 1 |
+| 同じ成分なのに直接ピアリングがない組み合わせ | 3（50.0%） | 0 |
+| そのうち1つ経由で届く組み合わせ | 3 | 0 |
+| いちばん多いピアリング数 | 3 | 3 |
+
+### 町の形と費用
+
+アプリの「費用の比較」に次の値を入れると、町によって安い方が入れ替わります（単価は既定値のまま、東京）。
+
+- VPC 間の通信量：1000 GB／月（既定値）
+- そのうち AZ をまたぐ割合：50%（既定値）
+- ピアリング1本あたりの運用費：50 USD／月
+
+| 月額 | `hub`（3本） | `mesh`（6本） |
+|---|---|---|
+| ピアリング | 160.00 USD（転送料 10 ＋ 運用費 150） | 310.00 USD（転送料 10 ＋ 運用費 300） |
+| Transit Gateway | 224.40 USD（アタッチメント 204.40 ＋ データ処理 20） | 224.40 USD |
+| 安い方 | ピアリング | Transit Gateway |
+
+運用費を 0 にすると、どちらの町でもピアリングが安くなります。1GB あたりの単価はピアリングが最大 0.02 USD（送受信）、Transit Gateway が 0.02 USD で、その上に Transit Gateway にはアタッチメントの時間料金がかかるためです。4 VPC のこの条件では、運用費が1本あたり約 35.7 USD を超えると `mesh` で、約 71.5 USD を超えると `hub` でも Transit Gateway が安くなります。
+
+これらの数字は `test/graph.test.js` で確認しています。
 
 ## 安全のための設計
 
@@ -74,11 +111,12 @@ CloudShell には、このリポジトリのファイルは入っていません
 
 | 構成 | 月額の目安 |
 |---|---|
-| ピアリング | 通信量 × AZ をまたぐ割合 × AZ 間の転送料 × 2（送信と受信） |
+| ピアリング | 通信量 × AZ をまたぐ割合 × AZ 間の転送料 × 2（送信と受信） ＋ ピアリングの本数 × 1本あたりの運用費 |
 | Transit Gateway | VPC の数 × アタッチメントの時間料金 × 1か月の時間 ＋ 通信量 × データ処理料 |
 
 - 同じ AZ の中のピアリングの通信は無料です。Transit Gateway を通る同じリージョン内の AZ 間の転送も無料です
-- リージョンをまたぐ通信、Transit Gateway 本体の料金、ピアリングを管理する手間は入っていません。請求額の予測ではなく、構成を比べるための目安です
+- 「1本あたりの運用費」は AWS の料金ではなく、ルートテーブルやセキュリティグループの管理など、ピアリング1本を保つ手間を金額にした見積もりです。既定値は 0 です。自分の組織の工数と単価から決めてください
+- リージョンをまたぐ通信、Transit Gateway 本体の料金、Transit Gateway を管理する手間は入っていません。請求額の予測ではなく、構成を比べるための目安です
 
 ## テスト
 

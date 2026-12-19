@@ -119,10 +119,12 @@
       peeringAzRate: num('az-rate', 0.01),
       gb: num('gb', 0),
       crossAzShare: Math.min(100, num('share', 0)) / 100,
+      peerings: result.peeringPairs,
+      peeringOpsRate: num('ops-rate', 0),
     };
     const c = G.monthlyCost(p);
     const tgwPairs = (result.vpcs * (result.vpcs - 1)) / 2;
-    card(cards, 'ピアリング（今の構成）', usd(c.peering), 'AZ をまたぐ転送料（送受信）', 'peering');
+    card(cards, 'ピアリング（今の構成）', usd(c.peering), 'AZ 間の転送料 ' + usd(c.peeringData) + ' ＋ 運用費 ' + usd(c.peeringOps) + '（' + fmt(result.peeringPairs) + ' 本）', 'peering');
     card(cards, 'Transit Gateway', usd(c.tgw), 'アタッチメント ' + usd(c.tgwHourly) + ' ＋ データ処理 ' + usd(c.tgwData), 'tgw');
     card(cards, '差額（TGW − ピアリング）', usd(c.tgw - c.peering));
     card(cards, '通信できる組み合わせ1つあたり', usd(result.peeringPairs ? c.peering / result.peeringPairs : 0) + ' → ' + usd(tgwPairs ? c.tgw / tgwPairs : 0),
@@ -185,7 +187,7 @@
     setStatus('読み込んだ内容を消しました');
   });
 
-  ['gb', 'share', 'attach-rate', 'proc-rate', 'az-rate', 'hours'].forEach((id) => $(id).addEventListener('input', renderCost));
+  ['gb', 'share', 'attach-rate', 'proc-rate', 'az-rate', 'ops-rate', 'hours'].forEach((id) => $(id).addEventListener('input', renderCost));
 
   function selectTab(which) {
     const fileOn = which === 'file';

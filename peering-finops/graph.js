@@ -169,15 +169,19 @@
   /*
    * 月額の目安（USD）
    * peering：AZ をまたぐ通信だけ、送信側と受信側の両方に転送料
+   *          + ピアリングの本数 × 1本あたりの運用費（ルートテーブルやセキュリティグループの管理など、利用者が見積もる値）
    * tgw：アタッチメントの時間料金 + 送信側のデータ処理料（同じリージョン内の AZ 間転送は無料）
    */
   function monthlyCost(p) {
     const gb = Math.max(0, Number(p.gb) || 0);
     const share = Math.min(1, Math.max(0, Number(p.crossAzShare) || 0));
-    const peering = gb * share * p.peeringAzRate * 2;
+    const links = Math.max(0, Math.floor(Number(p.peerings) || 0));
+    const opsRate = Math.max(0, Number(p.peeringOpsRate) || 0);
+    const peeringData = gb * share * p.peeringAzRate * 2;
+    const peeringOps = links * opsRate;
     const tgwHourly = p.attachments * p.attachRate * p.hours;
     const tgwData = gb * p.tgwProcRate;
-    return { peering, tgw: tgwHourly + tgwData, tgwHourly, tgwData };
+    return { peering: peeringData + peeringOps, peeringData, peeringOps, tgw: tgwHourly + tgwData, tgwHourly, tgwData };
   }
 
   function costSeries(p, maxGb, steps) {
