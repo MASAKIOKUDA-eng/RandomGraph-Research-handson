@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # create.sh で作った検証用の VPC とピアリングを消す
 # - Project=peering-finops-verify のタグが付いたものだけを対象にする。デフォルト VPC は対象にしない
-# - 使い方：bash delete.sh [リージョン]（既定は ap-northeast-1）
+# - 使い方：peering-finops フォルダで bash verify/delete.sh [リージョン]（既定は ap-northeast-1）
 set -euo pipefail
 
 REGION="${1:-ap-northeast-1}"
