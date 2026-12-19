@@ -1,25 +1,43 @@
 #!/usr/bin/env bash
-# 検証用の小さな町を作る：VPC 4つ（ハブ1つ＋家3つ）と、ハブから3本のピアリング
+# 検証用の小さな町を作る：VPC 4つと、町の形に合わせたピアリング
+#   hub ：ハブ1つ＋家3つ、ハブから3本（ピアリングが安い町）
+#   mesh：家4つをすべてつなぐ6本（運用費を入れると Transit Gateway が安い町）
 # - サブネット、インターネットゲートウェイ、インスタンスは作らない（通信しない）
 # - 作ったものにはすべて Project=peering-finops-verify と RunId のタグを付ける
-# - 使い方：peering-finops フォルダで bash verify/create.sh [リージョン]（既定は ap-northeast-1）
+# - 使い方：peering-finops フォルダで bash verify/create.sh [リージョン] [hub|mesh]（既定は ap-northeast-1 と hub）
 set -euo pipefail
 
 REGION="${1:-ap-northeast-1}"
+SHAPE="${2:-hub}"
 TAG_VALUE="peering-finops-verify"
 RUN_ID="$(date -u +%Y%m%d%H%M%S)"
 CIDRS=("10.250.0.0/24" "10.250.1.0/24" "10.250.2.0/24" "10.250.3.0/24")
-NAMES=("hub" "house-a" "house-b" "house-c")
 
 if ! [[ "$REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$ ]]; then
   echo "リージョン名の形式が違います: $REGION" >&2
   exit 1
 fi
 
+# 町の形：VPC の名前と、つなぐ組み合わせ（VPC の番号の組）
+case "$SHAPE" in
+  hub)
+    NAMES=("hub" "house-a" "house-b" "house-c")
+    PAIRS=("0 1" "0 2" "0 3")
+    ;;
+  mesh)
+    NAMES=("house-a" "house-b" "house-c" "house-d")
+    PAIRS=("0 1" "0 2" "0 3" "1 2" "1 3" "2 3")
+    ;;
+  *)
+    echo "町の形は hub か mesh を指定してください: $SHAPE" >&2
+    exit 1
+    ;;
+esac
+
 tags() {
   # $1: リソースの種類、$2: Name タグ
-  printf 'ResourceType=%s,Tags=[{Key=Project,Value=%s},{Key=RunId,Value=%s},{Key=Name,Value=%s}]' \
-    "$1" "$TAG_VALUE" "$RUN_ID" "$2"
+  printf 'ResourceType=%s,Tags=[{Key=Project,Value=%s},{Key=RunId,Value=%s},{Key=Shape,Value=%s},{Key=Name,Value=%s}]' \
+    "$1" "$TAG_VALUE" "$RUN_ID" "$SHAPE" "$2"
 }
 
 # 前回の検証用が残っていたら止める
@@ -40,7 +58,7 @@ if [ $((count + 4)) -gt "$quota" ]; then
   exit 1
 fi
 
-echo "リージョン ${REGION} に、検証用の VPC 4つとピアリング 3本を作ります（RunId=${RUN_ID}）。"
+echo "リージョン ${REGION} に、検証用の町（${SHAPE}）を作ります：VPC 4つ、ピアリング ${#PAIRS[@]}本（RunId=${RUN_ID}）。"
 echo "CIDR: ${CIDRS[*]}"
 read -r -p "よろしければ yes と入力してください: " answer
 if [ "$answer" != "yes" ]; then
@@ -60,15 +78,16 @@ for i in 0 1 2 3; do
 done
 aws ec2 wait vpc-available --region "$REGION" --vpc-ids "${vpc_ids[@]}"
 
-# ハブ（0番）から家（1〜3番）へピアリングを作り、同じアカウントなので自分で承認する
-for i in 1 2 3; do
+# 組み合わせごとにピアリングを作り、同じアカウントなので自分で承認する
+for pair in "${PAIRS[@]}"; do
+  read -r a b <<< "$pair"
   pcx=$(aws ec2 create-vpc-peering-connection --region "$REGION" \
-    --vpc-id "${vpc_ids[0]}" --peer-vpc-id "${vpc_ids[$i]}" \
-    --tag-specifications "$(tags vpc-peering-connection "pfv-hub-${NAMES[$i]}")" \
+    --vpc-id "${vpc_ids[$a]}" --peer-vpc-id "${vpc_ids[$b]}" \
+    --tag-specifications "$(tags vpc-peering-connection "pfv-${NAMES[$a]}-${NAMES[$b]}")" \
     --query 'VpcPeeringConnection.VpcPeeringConnectionId' --output text)
   aws ec2 wait vpc-peering-connection-exists --region "$REGION" --vpc-peering-connection-ids "$pcx"
   aws ec2 accept-vpc-peering-connection --region "$REGION" --vpc-peering-connection-id "$pcx" >/dev/null
-  echo "ピアリングを作りました: hub - ${NAMES[$i]}"
+  echo "ピアリングを作りました: ${NAMES[$a]} - ${NAMES[$b]}"
 done
 
 trap - ERR

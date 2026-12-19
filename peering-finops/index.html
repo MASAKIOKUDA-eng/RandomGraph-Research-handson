@@ -69,6 +69,7 @@
         <label>TGW アタッチメント（USD／時間） <input type="number" id="attach-rate" min="0" step="0.001" value="0.07"></label>
         <label>TGW データ処理（USD／GB） <input type="number" id="proc-rate" min="0" step="0.001" value="0.02"></label>
         <label>ピアリングの AZ 間転送（USD／GB、片方向） <input type="number" id="az-rate" min="0" step="0.001" value="0.01"></label>
+        <label>ピアリング1本あたりの運用費（USD／月、見積もり） <input type="number" id="ops-rate" min="0" step="1" value="0"></label>
         <label>1か月の時間 <input type="number" id="hours" min="1" step="1" value="730"></label>
       </div>
       <p class="hint">既定の単価は、Transit Gateway がアジアパシフィック（東京）の料金ページの値（2026年12月16日に確認）、ピアリングの AZ 間転送が AWS のドキュメントの例の値です。使うリージョンの単価は料金ページか AWS Pricing Calculator で確認して書き換えてください。</p>
@@ -77,7 +78,7 @@
         <figcaption>通信量を変えたときの月額（横軸：GB／月）</figcaption>
         <svg id="cost-chart" viewBox="0 0 960 280" role="img" aria-label="通信量と月額のグラフ"></svg>
       </figure>
-      <p class="caption">ピアリングは時間料金がかからず、同じ AZ の中の通信は無料です。Transit Gateway は、つないだ VPC どうしが全部届くかわりに、アタッチメントの時間料金とデータ処理料がかかります。費用には、ピアリングの本数を管理する手間やクォータの申請は入っていません。</p>
+      <p class="caption">ピアリングは時間料金がかからず、同じ AZ の中の通信は無料です。Transit Gateway は、つないだ VPC どうしが全部届くかわりに、アタッチメントの時間料金とデータ処理料がかかります。ピアリングの本数を管理する手間は「1本あたりの運用費」に見積もりを入れると加わります（既定は 0）。クォータの申請の手間は入っていません。</p>
     </section>
   </main>
 

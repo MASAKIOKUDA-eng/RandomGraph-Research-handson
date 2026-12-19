@@ -107,3 +107,47 @@ test('検証用の小さな町（ハブ1つ＋家3つ）で期待する数字', 
   assert.equal(c.peering, 0);
   assert.ok(Math.abs(c.tgw - 204.4) < 1e-9);
 });
+
+test('運用費：ピアリングの本数 × 1本あたりの運用費が、ピアリングの月額に加わる', () => {
+  const base = { attachments: 4, attachRate: 0.07, hours: 730, tgwProcRate: 0.02, peeringAzRate: 0.01, gb: 1000, crossAzShare: 0.5 };
+  const none = G.monthlyCost(base); // 運用費を入れなければ従来どおり
+  assert.equal(none.peering, 10);
+  assert.equal(none.peeringOps, 0);
+  const c = G.monthlyCost(Object.assign({}, base, { peerings: 3, peeringOpsRate: 50 }));
+  assert.equal(c.peeringData, 10);
+  assert.equal(c.peeringOps, 150);
+  assert.equal(c.peering, 160);
+  const bad = G.monthlyCost(Object.assign({}, base, { peerings: -2, peeringOpsRate: -50 }));
+  assert.equal(bad.peeringOps, 0);
+});
+
+// README の「町の形と費用」の数字：通信量 1000 GB／月、AZ をまたぐ割合 50%、運用費 50 USD／本、東京の単価
+function verifyTownCost(peerings) {
+  return G.monthlyCost({ attachments: 4, attachRate: 0.07, hours: 730, tgwProcRate: 0.02, peeringAzRate: 0.01,
+    gb: 1000, crossAzShare: 0.5, peerings, peeringOpsRate: 50 });
+}
+
+test('ハブ型の町（3本）はピアリングが安い', () => {
+  const c = verifyTownCost(3);
+  assert.ok(Math.abs(c.peering - 160) < 1e-9);
+  assert.ok(Math.abs(c.tgw - 224.4) < 1e-9);
+  assert.ok(c.peering < c.tgw);
+});
+
+test('全結合の町（家4つ・6本）で期待する数字と、Transit Gateway が安いこと', () => {
+  const inv = G.createInventory();
+  const ids = ['vpc-0000000a', 'vpc-0000000b', 'vpc-0000000c', 'vpc-0000000d'];
+  const list = [];
+  for (let i = 0; i < 4; i += 1) for (let j = i + 1; j < 4; j += 1) list.push(peering(ids[i], ids[j]));
+  inv.addJson(JSON.stringify({ VpcPeeringConnections: list }));
+  const r = G.analyze(inv.toGraph());
+  assert.equal(r.vpcs, 4);
+  assert.equal(r.peeringPairs, 6);
+  assert.equal(r.components, 1);
+  assert.equal(r.missingInComponents, 0);
+  assert.equal(r.twoHopOnly, 0);
+  assert.equal(r.maxDegree, 3);
+  const c = verifyTownCost(r.peeringPairs);
+  assert.ok(Math.abs(c.peering - 310) < 1e-9);
+  assert.ok(c.tgw < c.peering);
+});
