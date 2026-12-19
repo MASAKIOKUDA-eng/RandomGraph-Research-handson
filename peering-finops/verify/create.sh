@@ -2,7 +2,7 @@
 # 検証用の小さな町を作る：VPC 4つ（ハブ1つ＋家3つ）と、ハブから3本のピアリング
 # - サブネット、インターネットゲートウェイ、インスタンスは作らない（通信しない）
 # - 作ったものにはすべて Project=peering-finops-verify と RunId のタグを付ける
-# - 使い方：bash create.sh [リージョン]（既定は ap-northeast-1）
+# - 使い方：peering-finops フォルダで bash verify/create.sh [リージョン]（既定は ap-northeast-1）
 set -euo pipefail
 
 REGION="${1:-ap-northeast-1}"
@@ -26,7 +26,7 @@ tags() {
 left=$(aws ec2 describe-vpcs --region "$REGION" \
   --filters "Name=tag:Project,Values=$TAG_VALUE" --query 'length(Vpcs)' --output text)
 if [ "$left" != "0" ]; then
-  echo "検証用の VPC が ${left} 個残っています。先に delete.sh を実行してください" >&2
+  echo "検証用の VPC が ${left} 個残っています。先に bash verify/delete.sh ${REGION} を実行してください" >&2
   exit 1
 fi
 
@@ -48,7 +48,7 @@ if [ "$answer" != "yes" ]; then
   exit 1
 fi
 
-trap 'echo "途中で止まりました。bash delete.sh ${REGION} で、作った分を消してください" >&2' ERR
+trap 'echo "途中で止まりました。bash verify/delete.sh ${REGION} で、作った分を消してください" >&2' ERR
 
 vpc_ids=()
 for i in 0 1 2 3; do
@@ -78,5 +78,5 @@ cat <<EOF
   aws ec2 describe-vpc-peering-connections --region ${REGION} --filters Name=tag:Project,Values=${TAG_VALUE} --output json > peering-verify.json
 
 確認が終わったら、すぐに消してください。
-  bash delete.sh ${REGION}
+  bash verify/delete.sh ${REGION}
 EOF

@@ -24,12 +24,35 @@
 
 `verify/` のスクリプトで、検証用の VPC 4つ（ハブ1つと家3つ）と、ハブから3本のピアリングを作って試せます。AWS CloudShell での実行を想定しています。
 
-```bash
-bash verify/create.sh ap-northeast-1      # 作る（yes で確定）
-aws ec2 describe-vpc-peering-connections --region ap-northeast-1 \
-  --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
-bash verify/delete.sh ap-northeast-1      # 消す（yes で確定）
-```
+CloudShell には、このリポジトリのファイルは入っていません。次の順に進めます。
+
+1. CloudShell でリポジトリを取得し、`peering-finops` フォルダに移ります
+
+   ```bash
+   git clone --depth 1 https://github.com/MASAKIOKUDA-eng/RandomGraph-Research-handson.git
+   cd RandomGraph-Research-handson/peering-finops
+   git rev-parse HEAD                         # 取得したコミットを控えておく
+   less verify/create.sh verify/delete.sh     # 実行する前に中身を確認する
+   ```
+
+2. 町を作り、一覧を取ります（以降のコマンドはすべて `peering-finops` フォルダで実行します）
+
+   ```bash
+   bash verify/create.sh ap-northeast-1      # 作る（yes で確定）
+   aws ec2 describe-vpc-peering-connections --region ap-northeast-1 \
+     --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
+   ```
+
+3. CloudShell の右上の「アクション」→「ファイルのダウンロード」で、`RandomGraph-Research-handson/peering-finops/peering-verify.json` を PC に保存し、「使い方」の手順2でアプリに読み込みます
+
+4. 確認が終わったら、すぐに町と JSON を消します
+
+   ```bash
+   bash verify/delete.sh ap-northeast-1      # 消す（yes で確定）
+   rm -f peering-verify.json
+   ```
+
+   PC に保存した `peering-verify.json` も消してください（アカウント ID が入っています）。
 
 - サブネット、インターネットゲートウェイ、インスタンスは作らず、通信もしません
 - 作るものには `Project=peering-finops-verify` と `RunId` のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
