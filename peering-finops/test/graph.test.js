@@ -151,3 +151,69 @@ test('全結合の町（家4つ・6本）で期待する数字と、Transit Gate
   assert.ok(Math.abs(c.peering - 310) < 1e-9);
   assert.ok(c.tgw < c.peering);
 });
+
+// リージョンをまたぐ町：リージョンごとに取った JSON をまとめて読む。
+// リージョンをまたぐピアリングは両方のファイルに出るが、1本として数える
+function regionFile(region, list) {
+  return JSON.stringify({ VpcPeeringConnections: list.filter((p) =>
+    p.RequesterVpcInfo.Region === region || p.AccepterVpcInfo.Region === region) });
+}
+function crossPeering(a, ra, b, rb) {
+  const p = peering(a, b);
+  p.RequesterVpcInfo.Region = ra;
+  p.AccepterVpcInfo.Region = rb;
+  return p;
+}
+
+test('2リージョンの町（region）：ハブ同士をまたいでつなぐと、2つ経由しないと届かない組み合わせができる', () => {
+  const T = 'ap-northeast-1';
+  const O = 'ap-northeast-3';
+  const list = [
+    crossPeering('vpc-0000000a', T, 'vpc-0000000b', T), // hub-1 - house-a
+    crossPeering('vpc-0000000c', O, 'vpc-0000000d', O), // hub-2 - house-b
+    crossPeering('vpc-0000000a', T, 'vpc-0000000c', O), // hub-1 - hub-2（リージョンをまたぐ）
+  ];
+  const inv = G.createInventory();
+  inv.addJson(regionFile(T, list));
+  inv.addJson(regionFile(O, list));
+  assert.equal(inv.summary().active, 3);
+  const r = G.analyze(inv.toGraph());
+  assert.equal(r.vpcs, 4);
+  assert.equal(r.peeringPairs, 3);
+  assert.equal(r.components, 1);
+  assert.equal(r.missingInComponents, 3);
+  assert.equal(r.twoHopOnly, 2); // 残りの1組（house-a と house-b）は2つ経由
+  assert.equal(r.maxDegree, 2);
+});
+
+test('同じ VPC ID でもリージョンが違えば別の VPC として数える', () => {
+  const inv = G.createInventory();
+  inv.addJson(JSON.stringify({ VpcPeeringConnections: [
+    crossPeering('vpc-0000000a', 'ap-northeast-1', 'vpc-0000000b', 'ap-northeast-1'),
+    crossPeering('vpc-0000000a', 'ap-northeast-3', 'vpc-0000000b', 'ap-northeast-3'),
+  ] }));
+  const r = G.analyze(inv.toGraph());
+  assert.equal(r.vpcs, 4);
+  assert.equal(r.components, 2);
+});
+
+test('VPC 10個・3リージョンの町（ten）で期待する数字', () => {
+  const T = 'ap-northeast-1';
+  const O = 'ap-northeast-3';
+  const S = 'ap-northeast-2';
+  const id = (i) => 'vpc-' + String(i).padStart(8, '0');
+  const where = [T, T, T, T, O, O, O, S, S, S];
+  const pairs = [[0, 1], [0, 2], [0, 3], [4, 5], [4, 6], [4, 7], [4, 8], [4, 9], [0, 4]];
+  const list = pairs.map(([a, b]) => crossPeering(id(a), where[a], id(b), where[b]));
+  const inv = G.createInventory();
+  for (const reg of [T, O, S]) inv.addJson(regionFile(reg, list));
+  assert.equal(inv.summary().active, 9);
+  const r = G.analyze(inv.toGraph());
+  assert.equal(r.vpcs, 10);
+  assert.equal(r.peeringPairs, 9);
+  assert.equal(r.components, 1);
+  assert.equal(r.pairsInComponents, 45);
+  assert.equal(r.missingInComponents, 36); // 80.0%
+  assert.equal(r.twoHopOnly, 21);
+  assert.equal(r.maxDegree, 6);
+});

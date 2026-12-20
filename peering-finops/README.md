@@ -22,14 +22,18 @@
 
 ## ピアリングがない環境で試す（検証用の小さな町）
 
-`verify/` のスクリプトで、検証用の VPC 4つとピアリングを作って試せます。AWS CloudShell での実行を想定しています。町の形は2種類から選べます。
+`verify/` のスクリプトで、検証用の VPC とピアリングを作って試せます。AWS CloudShell での実行を想定しています。町の形は4種類から選べます。
 
-| 町の形 | 作るもの | 結果（下の「町の形と費用」の条件のとき） |
-|---|---|---|
-| `hub`（既定） | ハブ1つ＋家3つ、ハブから3本 | ピアリングが安い（今の構成のまま） |
-| `mesh` | 家4つをすべてつなぐ6本 | Transit Gateway が安い |
+| 町の形 | リージョン | 作るもの | 見どころ |
+|---|---|---|---|
+| `hub`（既定） | 1つ | ハブ1つ＋家3つ、ハブから3本 | ピアリングが安い町（下の「町の形と費用」） |
+| `mesh` | 1つ | 家4つをすべてつなぐ6本 | Transit Gateway が安い町（同上） |
+| `region` | 2つ | 各リージョンにハブ1つ＋家1つ。ハブ同士をリージョンをまたいでつなぐ（VPC 4つ・3本） | リージョンをまたぐピアリングの棚卸し。家同士は2つ経由しないと届かない |
+| `ten` | 3つ | VPC 10個。ハブ2つに家8つ（1つ目のリージョンにハブ＋家3つ、2つ目にハブ＋家2つ、3つ目に家3つ）、9本 | VPC が10個になると、つながっていても届かない組み合わせが8割になる |
 
-VPC の数は同じ4つなので、Transit Gateway の月額はどちらの町でも同じです。違いはピアリングの本数だけです。
+`hub` と `mesh` は VPC の数が同じ4つなので、Transit Gateway の月額はどちらの町でも同じです。違いはピアリングの本数だけです。
+
+`region` と `ten` は、2つ目・3つ目のリージョンを既定で大阪（ap-northeast-3）とソウル（ap-northeast-2）にしています。VPC は既定で1リージョン5つまで（デフォルト VPC を含む）なので、`ten` は10個を3つのリージョンに分けています。
 
 CloudShell には、このリポジトリのファイルは入っていません。次の順に進めます。
 
@@ -51,35 +55,53 @@ CloudShell には、このリポジトリのファイルは入っていません
      --filters Name=tag:Project,Values=peering-finops-verify --output json > peering-verify.json
    ```
 
-3. CloudShell の右上の「アクション」→「ファイルのダウンロード」で、`RandomGraph-Research-handson/peering-finops/peering-verify.json` を PC に保存し、「使い方」の手順2でアプリに読み込みます
+   `region` と `ten` は、リージョンごとに一覧を取ります（`create.sh` の最後に、取るためのコマンドが表示されます）。
+
+   ```bash
+   bash verify/create.sh ap-northeast-1 ten    # 3リージョンに VPC 10個の町を作る（yes で確定）
+   # bash verify/create.sh ap-northeast-1 region                # 2リージョンの町（2つ目は既定で大阪）
+   # bash verify/create.sh ap-northeast-1 ten us-east-1 us-west-2 # 2つ目・3つ目のリージョンを変えるとき
+   for r in ap-northeast-1 ap-northeast-3 ap-northeast-2; do
+     aws ec2 describe-vpc-peering-connections --region "$r" \
+       --filters Name=tag:Project,Values=peering-finops-verify --output json > "peering-verify-$r.json"
+   done
+   ```
+
+3. CloudShell の右上の「アクション」→「ファイルのダウンロード」で、`RandomGraph-Research-handson/peering-finops/peering-verify.json`（`region` と `ten` は `peering-verify-<リージョン>.json` をすべて）を PC に保存し、「使い方」の手順2でアプリに読み込みます。複数のファイルはまとめて選びます。リージョンをまたぐピアリングは両方のリージョンのファイルに出ますが、アプリは1本として数えます
 
 4. 確認が終わったら、すぐに町と JSON を消します
 
    ```bash
    bash verify/delete.sh ap-northeast-1      # 消す（yes で確定）
    rm -f peering-verify.json
+   # region と ten は、作ったリージョンをすべて指定する（create.sh の最後に表示されます）
+   # bash verify/delete.sh ap-northeast-1 ap-northeast-3 ap-northeast-2
+   # rm -f peering-verify-*.json
    ```
 
-   PC に保存した `peering-verify.json` も消してください（アカウント ID が入っています）。
+   PC に保存した JSON ファイルも消してください（アカウント ID が入っています）。
 
    もう一方の町を試すときは、先に `delete.sh` で今の町を消してから、手順2からやり直します（町は一度に1つだけ作れます）。
 
 - サブネット、インターネットゲートウェイ、インスタンスは作らず、通信もしません
-- 作るものには `Project=peering-finops-verify`、`RunId`、`Shape`（`hub` か `mesh`）のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします
-- VPC は既定で1リージョン5つまで（デフォルト VPC を含む）です。超える場合は作る前に止まります
-- CIDR は `10.250.0.0/24`〜`10.250.3.0/24` を使います
+- 作るものには `Project=peering-finops-verify`、`RunId`、`Shape`（町の形）のタグを付け、消すときはこのタグが付いたもの（デフォルト VPC を除く）だけを対象にします。リージョンをまたぐピアリングは、作るときのタグが相手のリージョン側には付かないため、相手のリージョンでも同じタグを付けます
+- VPC は既定で1リージョン5つまで（デフォルト VPC を含む）です。リージョンごとに数え、超える場合は作る前に止まります
+- CIDR は VPC ごとに `10.250.<番号>.0/24`（`10.250.0.0/24`〜`10.250.9.0/24`）を使います。リージョンをまたぐピアリングでも重なりません
+- VPC とピアリングだけなら料金はかかりません。通信しないので、リージョン間の転送料もかかりません
 - 必要な権限：`ec2:CreateVpc`、`ec2:CreateTags`、`ec2:DescribeVpcs`、`ec2:CreateVpcPeeringConnection`、`ec2:AcceptVpcPeeringConnection`、`ec2:DescribeVpcPeeringConnections`、`ec2:DeleteVpcPeeringConnection`、`ec2:DeleteVpc`、`servicequotas:GetServiceQuota`（読めなければ上限を5として扱います）
 
 ### 期待する結果
 
-| 項目 | `hub` | `mesh` |
-|---|---|---|
-| VPC | 4 | 4 |
-| ピアリング | 3 | 6 |
-| 連結成分 | 1 | 1 |
-| 同じ成分なのに直接ピアリングがない組み合わせ | 3（50.0%） | 0 |
-| そのうち1つ経由で届く組み合わせ | 3 | 0 |
-| いちばん多いピアリング数 | 3 | 3 |
+| 項目 | `hub` | `mesh` | `region` | `ten` |
+|---|---|---|---|---|
+| VPC | 4 | 4 | 4 | 10 |
+| ピアリング | 3 | 6 | 3 | 9 |
+| 連結成分 | 1 | 1 | 1 | 1 |
+| 同じ成分なのに直接ピアリングがない組み合わせ | 3（50.0%） | 0 | 3（50.0%） | 36（80.0%） |
+| そのうち1つ経由で届く組み合わせ | 3 | 0 | 2 | 21 |
+| いちばん多いピアリング数 | 3 | 3 | 2 | 6 |
+
+`region` は `hub` と VPC・ピアリングの数が同じですが、つなぎ方が違うため、家同士（house-a と house-b）の1組は2つ経由しないと届きません。
 
 ### 町の形と費用
 
@@ -98,6 +120,8 @@ CloudShell には、このリポジトリのファイルは入っていません
 運用費を 0 にすると、どちらの町でもピアリングが安くなります。1GB あたりの単価はピアリングが最大 0.02 USD（送受信）、Transit Gateway が 0.02 USD で、その上に Transit Gateway にはアタッチメントの時間料金がかかるためです。4 VPC のこの条件では、運用費が1本あたり約 35.7 USD を超えると `mesh` で、約 71.5 USD を超えると `hub` でも Transit Gateway が安くなります。
 
 これらの数字は `test/graph.test.js` で確認しています。
+
+アプリの費用の比較は、同じリージョンの中だけを前提にしています。`region` と `ten` のようにリージョンをまたぐ場合は、ピアリングにリージョン間の転送料がかかり、Transit Gateway もリージョンごとに必要で、Transit Gateway 同士のピアリングも要ります。これらはアプリに入っていないため、`region` と `ten` は棚卸しの確認に使ってください。
 
 ## 安全のための設計
 
