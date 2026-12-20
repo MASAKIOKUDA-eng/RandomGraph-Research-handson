@@ -29,7 +29,8 @@
   }
 
   const fmt = (x) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: 0 });
-  const usd = (x) => '$' + Number(x).toLocaleString('en-US', { maximumFractionDigits: x < 10 ? 2 : 0 });
+  const usd = (x) => '$' + Number(x).toLocaleString('en-US', { maximumFractionDigits: Math.abs(x) < 1 ? 3 : Math.abs(x) < 10 ? 2 : 0 });
+  const fmtGb = (x) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: x < 10 ? 2 : 0 });
   const pct = (a, b) => (b > 0 ? ((100 * a) / b).toFixed(1) + '%' : '-');
 
   function setStatus(text, isError) {
@@ -70,7 +71,7 @@
       svg.append(svgEl('line', { x1: L, y1: y(v), x2: W - R, y2: y(v), class: 'grid-line' }));
       svg.append(svgEl('text', { x: 6, y: y(v) + 4 }, usd(v)));
       const gb = (maxGb * i) / 4;
-      svg.append(svgEl('text', { x: x(gb) - 10, y: H - B + 16 }, fmt(gb)));
+      svg.append(svgEl('text', { x: x(gb) - 10, y: H - B + 16 }, fmtGb(gb)));
     }
     svg.append(svgEl('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, class: 'axis' }));
     const path = (key) => series.map((s, i) => (i ? 'L' : 'M') + x(s.gb).toFixed(1) + ' ' + y(s[key]).toFixed(1)).join(' ');
@@ -122,15 +123,21 @@
       peerings: result.peeringPairs,
       peeringOpsRate: num('ops-rate', 0),
     };
-    const c = G.monthlyCost(p);
+    const period = G.PERIODS[$('period').value] ? $('period').value : 'month';
+    const per = G.PERIODS[period].per;
+    const unit = G.PERIODS[period].unit;
+    const c = G.periodCost(p, period);
+    $('cost-title').textContent = '3. 費用の比較（' + per + 'あたりの目安、USD）';
+    $('cost-chart-caption').textContent = '通信量を変えたときの' + per + 'あたりの費用（横軸：GB／' + unit + '）';
+    $('gb-per-period').textContent = period === 'month' ? '' : per + 'あたりの通信量：' + fmtGb(c.gb) + ' GB（1か月の通信量から換算）';
     const tgwPairs = (result.vpcs * (result.vpcs - 1)) / 2;
-    card(cards, 'ピアリング（今の構成）', usd(c.peering), 'AZ 間の転送料 ' + usd(c.peeringData) + ' ＋ 運用費 ' + usd(c.peeringOps) + '（' + fmt(result.peeringPairs) + ' 本）', 'peering');
-    card(cards, 'Transit Gateway', usd(c.tgw), 'アタッチメント ' + usd(c.tgwHourly) + ' ＋ データ処理 ' + usd(c.tgwData), 'tgw');
+    card(cards, 'ピアリング（今の構成、' + per + 'あたり）', usd(c.peering), 'AZ 間の転送料 ' + usd(c.peeringData) + ' ＋ 運用費 ' + usd(c.peeringOps) + '（' + fmt(result.peeringPairs) + ' 本）', 'peering');
+    card(cards, 'Transit Gateway（' + per + 'あたり）', usd(c.tgw), 'アタッチメント ' + usd(c.tgwHourly) + ' ＋ データ処理 ' + usd(c.tgwData), 'tgw');
     card(cards, '差額（TGW − ピアリング）', usd(c.tgw - c.peering));
-    card(cards, '通信できる組み合わせ1つあたり', usd(result.peeringPairs ? c.peering / result.peeringPairs : 0) + ' → ' + usd(tgwPairs ? c.tgw / tgwPairs : 0),
+    card(cards, '通信できる組み合わせ1つあたり（' + per + '）', usd(result.peeringPairs ? c.peering / result.peeringPairs : 0) + ' → ' + usd(tgwPairs ? c.tgw / tgwPairs : 0),
       'ピアリング ' + fmt(result.peeringPairs) + ' 組 → TGW ' + fmt(tgwPairs) + ' 組');
     const maxGb = Math.max(1000, p.gb * 2);
-    costChart($('cost-chart'), G.costSeries(p, maxGb, 40));
+    costChart($('cost-chart'), G.costSeries(p, maxGb, 40, period));
   }
 
   function update(newGraph) {
@@ -188,6 +195,7 @@
   });
 
   ['gb', 'share', 'attach-rate', 'proc-rate', 'az-rate', 'ops-rate', 'hours'].forEach((id) => $(id).addEventListener('input', renderCost));
+  $('period').addEventListener('change', renderCost);
 
   function selectTab(which) {
     const fileOn = which === 'file';

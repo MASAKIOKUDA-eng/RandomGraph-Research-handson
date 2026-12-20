@@ -62,8 +62,16 @@
     </section>
 
     <section aria-labelledby="cost-title">
-      <h2 id="cost-title">3. 費用の比較（月額の目安、USD）</h2>
+      <h2 id="cost-title">3. 費用の比較（1か月あたりの目安、USD）</h2>
       <div class="grid">
+        <label>比べる単位
+          <select id="period">
+            <option value="hour">1時間あたり</option>
+            <option value="day">1日あたり</option>
+            <option value="week">1週間あたり</option>
+            <option value="month" selected>1か月あたり</option>
+          </select>
+        </label>
         <label>VPC 間の通信量（GB／月） <input type="number" id="gb" min="0" step="100" value="1000"></label>
         <label>そのうち AZ をまたぐ割合（%） <input type="number" id="share" min="0" max="100" step="5" value="50"></label>
         <label>TGW アタッチメント（USD／時間） <input type="number" id="attach-rate" min="0" step="0.001" value="0.07"></label>
@@ -73,9 +81,11 @@
         <label>1か月の時間 <input type="number" id="hours" min="1" step="1" value="730"></label>
       </div>
       <p class="hint">既定の単価は、Transit Gateway がアジアパシフィック（東京）の料金ページの値（2026年12月16日に確認）、ピアリングの AZ 間転送が AWS のドキュメントの例の値です。使うリージョンの単価は料金ページか AWS Pricing Calculator で確認して書き換えてください。</p>
+      <p class="hint">通信量と運用費は1か月あたりの値で入れます。時間・日・週で比べるときは、通信と運用の手間が期間の中で均等に起きるとみなし、「その単位の時間 ÷ 1か月の時間」を掛けて換算します。</p>
+      <p class="hint" id="gb-per-period" aria-live="polite"></p>
       <div class="cards" id="cost-cards"></div>
       <figure>
-        <figcaption>通信量を変えたときの月額（横軸：GB／月）</figcaption>
+        <figcaption id="cost-chart-caption">通信量を変えたときの1か月あたりの費用（横軸：GB／月）</figcaption>
         <svg id="cost-chart" viewBox="0 0 960 280" role="img" aria-label="通信量と月額のグラフ"></svg>
       </figure>
       <p class="caption">ピアリングは時間料金がかからず、同じ AZ の中の通信は無料です。Transit Gateway は、つないだ VPC どうしが全部届くかわりに、アタッチメントの時間料金とデータ処理料がかかります。ピアリングの本数を管理する手間は「1本あたりの運用費」に見積もりを入れると加わります（既定は 0）。クォータの申請の手間は入っていません。</p>
