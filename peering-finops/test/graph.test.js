@@ -217,3 +217,34 @@ test('VPC 10個・3リージョンの町（ten）で期待する数字', () => {
   assert.equal(r.twoHopOnly, 21);
   assert.equal(r.maxDegree, 6);
 });
+
+test('比べる単位：時間・日・週・月に換算しても、どちらが安いかは変わらない', () => {
+  const p = { attachments: 4, attachRate: 0.07, hours: 730, tgwProcRate: 0.02, peeringAzRate: 0.01,
+    gb: 1000, crossAzShare: 0.5, peerings: 6, peeringOpsRate: 50 };
+  const month = G.periodCost(p, 'month');
+  assert.ok(Math.abs(month.peering - 310) < 1e-9);
+  assert.ok(Math.abs(month.tgw - 224.4) < 1e-9);
+  assert.equal(month.gb, 1000);
+  const hour = G.periodCost(p, 'hour');
+  assert.ok(Math.abs(hour.tgwHourly - 0.28) < 1e-9); // アタッチメント 4 × 0.07 USD
+  assert.ok(Math.abs(hour.tgw - 224.4 / 730) < 1e-9);
+  assert.ok(Math.abs(hour.gb - 1000 / 730) < 1e-9);
+  const day = G.periodCost(p, 'day');
+  assert.ok(Math.abs(day.tgwHourly - 0.28 * 24) < 1e-9);
+  assert.ok(Math.abs(day.peering - (310 * 24) / 730) < 1e-9);
+  const week = G.periodCost(p, 'week');
+  assert.ok(Math.abs(week.peeringOps - (300 * 168) / 730) < 1e-9);
+  for (const c of [hour, day, week, month]) assert.ok(c.tgw < c.peering);
+  assert.throws(() => G.periodCost(p, 'year'), /比べる単位/);
+});
+
+test('比べる単位を指定したグラフの系列は、横軸も縦軸も換算する', () => {
+  const p = { attachments: 4, attachRate: 0.07, hours: 730, tgwProcRate: 0.02, peeringAzRate: 0.01, crossAzShare: 0.5 };
+  const m = G.costSeries(p, 730, 2);
+  const h = G.costSeries(p, 730, 2, 'hour');
+  assert.equal(h.length, 3);
+  assert.ok(Math.abs(h[2].gb - 1) < 1e-9);
+  assert.ok(Math.abs(h[2].tgw - m[2].tgw / 730) < 1e-9);
+  assert.equal(G.periodFactor('month', 720), 1);
+  assert.equal(G.periodFactor('week', 0), 168 / 730); // 1か月の時間が不正なら 730 とみなす
+});

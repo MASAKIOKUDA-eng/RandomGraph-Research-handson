@@ -184,17 +184,49 @@
     return { peering: peeringData + peeringOps, peeringData, peeringOps, tgw: tgwHourly + tgwData, tgwHourly, tgwData };
   }
 
-  function costSeries(p, maxGb, steps) {
+  /*
+   * 比べる単位（時間／日／週／月）への換算
+   * 入力（通信量と運用費）は1か月あたりの値。通信と運用の手間が期間の中で均等に起きるとみなし、
+   * 月額に「その単位の時間 ÷ 1か月の時間」を掛ける（どの項目も時間に比例するため、比べた結果の大小は変わらない）
+   */
+  const PERIODS = {
+    hour: { per: '1時間', unit: '時間', hours: 1 },
+    day: { per: '1日', unit: '日', hours: 24 },
+    week: { per: '1週間', unit: '週', hours: 24 * 7 },
+    month: { per: '1か月', unit: '月', hours: null }, // 1か月の時間（入力値）を使う
+  };
+
+  function periodFactor(period, hoursPerMonth) {
+    const def = PERIODS[period];
+    if (!def) throw new Error('比べる単位が違います: ' + period);
+    const month = Number(hoursPerMonth) > 0 ? Number(hoursPerMonth) : 730;
+    return def.hours === null ? 1 : def.hours / month;
+  }
+
+  function scaleCost(c, factor) {
+    const out = {};
+    for (const k of Object.keys(c)) out[k] = c[k] * factor;
+    return out;
+  }
+
+  function periodCost(p, period) {
+    const f = periodFactor(period, p.hours);
+    return Object.assign(scaleCost(monthlyCost(p), f), { gb: Math.max(0, Number(p.gb) || 0) * f, factor: f });
+  }
+
+  function costSeries(p, maxGb, steps, period) {
+    // maxGb は1か月あたり。period を指定すると、横軸（GB）も縦軸（USD）もその単位に換算する
+    const f = period ? periodFactor(period, p.hours) : 1;
     const out = [];
     for (let i = 0; i <= steps; i += 1) {
       const gb = (maxGb * i) / steps;
       const c = monthlyCost(Object.assign({}, p, { gb }));
-      out.push({ gb, peering: c.peering, tgw: c.tgw });
+      out.push({ gb: gb * f, peering: c.peering * f, tgw: c.tgw * f });
     }
     return out;
   }
 
-  const api = { createInventory, randomGraph, analyze, monthlyCost, costSeries, DEFAULT_QUOTA, MAX_QUOTA };
+  const api = { createInventory, randomGraph, analyze, monthlyCost, periodCost, periodFactor, costSeries, PERIODS, DEFAULT_QUOTA, MAX_QUOTA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PeeringGraph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

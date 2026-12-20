@@ -32,7 +32,7 @@ textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monos
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; margin-bottom: 10px; }
 label { display: flex; flex-direction: column; font-size: .9rem; gap: 4px; }
 label.file { display: inline-flex; }
-input[type="number"] { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
+select, input[type="number"] { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
 details { margin-top: 10px; }
 .status { min-height: 1.5em; font-size: .9rem; }
 .status.error { color: #b42318; }
