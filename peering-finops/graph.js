@@ -16,6 +16,7 @@
   function createInventory() {
     // 元の ID と番号の対応は、この関数の中だけに閉じ込める
     const ids = new Map();
+    const regions = []; // 番号ごとのリージョン（図の色分けに使う。ID は持たない）
     const edges = new Set();
     const counts = { active: 0, inactive: 0, invalid: 0, files: 0 };
 
@@ -31,6 +32,7 @@
       if (!ids.has(key)) {
         if (ids.size >= MAX_VPCS) throw new Error('VPC が ' + MAX_VPCS + ' 個を超えたため読み込みを止めました');
         ids.set(key, ids.size);
+        regions.push(key.slice(0, key.indexOf('|')));
       }
       return ids.get(key);
     }
@@ -65,6 +67,7 @@
       return {
         n: ids.size,
         edges: Array.from(edges, (k) => k.split('-').map(Number)),
+        regions: regions.slice(),
       };
     }
 
@@ -167,6 +170,76 @@
   }
 
   /*
+   * つながり方の図の配置（力学モデル：Fruchterman-Reingold）
+   * - 同じ入力なら毎回同じ配置になるよう、乱数の種を固定する
+   * - リージョンごとに中心を決め、同じリージョンの VPC をその近くに寄せる
+   * - 戻り値：番号ごとの { x, y }（0〜width、0〜height）
+   */
+  const MAX_LAYOUT = 300;
+
+  function layout(graph, width, height, iterations) {
+    const n = graph.n;
+    if (n > MAX_LAYOUT) throw new Error('VPC が ' + MAX_LAYOUT + ' 個を超えるため配置しません');
+    const W = width;
+    const H = height;
+    const margin = 28;
+    const regionOf = Array.isArray(graph.regions) && graph.regions.length === n ? graph.regions : new Array(n).fill('');
+    const names = [];
+    for (const r of regionOf) if (!names.includes(r)) names.push(r);
+    const centers = new Map();
+    names.forEach((r, i) => {
+      if (names.length === 1) { centers.set(r, { x: W / 2, y: H / 2 }); return; }
+      const a = (2 * Math.PI * i) / names.length - Math.PI / 2;
+      centers.set(r, { x: W / 2 + (W * 0.3) * Math.cos(a), y: H / 2 + (H * 0.28) * Math.sin(a) });
+    });
+    const rand = rng(20261220);
+    const pos = regionOf.map((r) => {
+      const c = centers.get(r);
+      return { x: c.x + (rand() - 0.5) * 60, y: c.y + (rand() - 0.5) * 60 };
+    });
+    if (n === 0) return pos;
+    const area = (W - 2 * margin) * (H - 2 * margin);
+    const k = Math.sqrt(area / n) * 0.4;
+    const iters = iterations || 300;
+    let temp = W / 10;
+    const cool = temp / (iters + 1);
+    const disp = pos.map(() => ({ x: 0, y: 0 }));
+    for (let it = 0; it < iters; it += 1) {
+      for (const d of disp) { d.x = 0; d.y = 0; }
+      for (let i = 0; i < n; i += 1) {
+        for (let j = i + 1; j < n; j += 1) {
+          let dx = pos[i].x - pos[j].x;
+          let dy = pos[i].y - pos[j].y;
+          let dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 0.01) { dx = 0.01 * (i - j); dy = 0.01; dist = Math.sqrt(dx * dx + dy * dy); }
+          const f = (k * k) / dist;
+          disp[i].x += (dx / dist) * f; disp[i].y += (dy / dist) * f;
+          disp[j].x -= (dx / dist) * f; disp[j].y -= (dy / dist) * f;
+        }
+      }
+      for (const [a, b] of graph.edges) {
+        const dx = pos[a].x - pos[b].x;
+        const dy = pos[a].y - pos[b].y;
+        const dist = Math.max(0.01, Math.sqrt(dx * dx + dy * dy));
+        const f = (dist * dist) / k;
+        disp[a].x -= (dx / dist) * f; disp[a].y -= (dy / dist) * f;
+        disp[b].x += (dx / dist) * f; disp[b].y += (dy / dist) * f;
+      }
+      for (let i = 0; i < n; i += 1) {
+        const c = centers.get(regionOf[i]);
+        disp[i].x += (c.x - pos[i].x) * 1.5;
+        disp[i].y += (c.y - pos[i].y) * 1.5;
+        const len = Math.max(0.01, Math.sqrt(disp[i].x * disp[i].x + disp[i].y * disp[i].y));
+        const step = Math.min(len, temp);
+        pos[i].x = Math.min(W - margin, Math.max(margin, pos[i].x + (disp[i].x / len) * step));
+        pos[i].y = Math.min(H - margin, Math.max(margin, pos[i].y + (disp[i].y / len) * step));
+      }
+      temp -= cool;
+    }
+    return pos;
+  }
+
+  /*
    * 月額の目安（USD）
    * peering：AZ をまたぐ通信だけ、送信側と受信側の両方に転送料
    *          + ピアリングの本数 × 1本あたりの運用費（ルートテーブルやセキュリティグループの管理など、利用者が見積もる値）
@@ -226,7 +299,7 @@
     return out;
   }
 
-  const api = { createInventory, randomGraph, analyze, monthlyCost, periodCost, periodFactor, costSeries, PERIODS, DEFAULT_QUOTA, MAX_QUOTA };
+  const api = { createInventory, randomGraph, analyze, layout, monthlyCost, periodCost, periodFactor, costSeries, PERIODS, DEFAULT_QUOTA, MAX_QUOTA, MAX_LAYOUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PeeringGraph = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -248,3 +248,28 @@ test('比べる単位を指定したグラフの系列は、横軸も縦軸も�
   assert.equal(G.periodFactor('month', 720), 1);
   assert.equal(G.periodFactor('week', 0), 168 / 730); // 1か月の時間が不正なら 730 とみなす
 });
+
+test('つながり方の図：リージョンを番号ごとに持ち、配置は毎回同じで図の中に収まる', () => {
+  const inv = G.createInventory();
+  inv.addJson(JSON.stringify({ VpcPeeringConnections: [
+    crossPeering('vpc-0000000a', 'ap-northeast-1', 'vpc-0000000b', 'ap-northeast-1'),
+    crossPeering('vpc-0000000a', 'ap-northeast-1', 'vpc-0000000c', 'ap-northeast-3'),
+  ] }));
+  const g = inv.toGraph();
+  assert.deepEqual(g.regions, ['ap-northeast-1', 'ap-northeast-1', 'ap-northeast-3']);
+  assert.ok(!JSON.stringify(g).includes('vpc-'));
+  const p1 = G.layout(g, 960, 480);
+  const p2 = G.layout(g, 960, 480);
+  assert.deepEqual(p1, p2);
+  for (const p of p1) {
+    assert.ok(p.x >= 0 && p.x <= 960 && p.y >= 0 && p.y <= 480);
+  }
+});
+
+test('つながり方の図：リージョンのないランダムなグラフも配置でき、多すぎると配置しない', () => {
+  const g = G.randomGraph(60, 2, 1);
+  const pos = G.layout(g, 960, 480);
+  assert.equal(pos.length, 60);
+  assert.ok(pos.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  assert.throws(() => G.layout(G.randomGraph(G.MAX_LAYOUT + 1, 1, 1), 960, 480), /配置しません/);
+});

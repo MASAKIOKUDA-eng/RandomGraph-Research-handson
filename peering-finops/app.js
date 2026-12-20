@@ -83,6 +83,100 @@
     svg.append(svgEl('text', { x: W - R + 34, y: T + 40 }, 'Transit Gateway'));
   }
 
+  // ---------- つながり方の図 ----------
+  const REGION_COLORS = ['#2f6fdb', '#e07b24', '#2a9d8f', '#9b59b6', '#c0392b', '#b8860b'];
+  let selected = null;
+
+  function components(g) {
+    const comp = new Array(g.n).fill(-1);
+    const adj = Array.from({ length: g.n }, () => []);
+    for (const [a, b] of g.edges) { adj[a].push(b); adj[b].push(a); }
+    let id = 0;
+    for (let s = 0; s < g.n; s += 1) {
+      if (comp[s] !== -1) continue;
+      const stack = [s];
+      comp[s] = id;
+      while (stack.length) {
+        const v = stack.pop();
+        for (const w of adj[v]) if (comp[w] === -1) { comp[w] = id; stack.push(w); }
+      }
+      id += 1;
+    }
+    return { comp, adj };
+  }
+
+  function renderNetwork() {
+    const svg = $('network-chart');
+    const legend = $('network-legend');
+    const info = $('network-info');
+    clear(svg); clear(legend);
+    info.textContent = '';
+    if (!graph) return;
+    if (graph.n > G.MAX_LAYOUT) {
+      svg.append(svgEl('text', { x: 20, y: 40 }, 'VPC が ' + G.MAX_LAYOUT + ' 個を超えるため、つながり方の図は表示しません'));
+      return;
+    }
+    const W = 960, H = 480;
+    const regionOf = Array.isArray(graph.regions) && graph.regions.length === graph.n ? graph.regions : new Array(graph.n).fill('');
+    const names = [];
+    for (const r of regionOf) if (!names.includes(r)) names.push(r);
+    const color = (r) => REGION_COLORS[names.indexOf(r)] || '#7b8794';
+    const pos = G.layout(graph, W, H);
+    const { comp, adj } = components(graph);
+    if (selected !== null && selected >= graph.n) selected = null;
+    const nb = selected !== null ? new Set(adj[selected]) : null;
+
+    for (const [a, b] of graph.edges) {
+      const on = selected !== null && (a === selected || b === selected);
+      const cls = ['net-edge'];
+      if (regionOf[a] !== regionOf[b]) cls.push('cross');
+      if (on) cls.push('on');
+      else if (selected !== null) cls.push('dim');
+      svg.append(svgEl('line', { x1: pos[a].x.toFixed(1), y1: pos[a].y.toFixed(1), x2: pos[b].x.toFixed(1), y2: pos[b].y.toFixed(1), class: cls.join(' ') }));
+    }
+    const showLabels = graph.n <= 40;
+    for (let i = 0; i < graph.n; i += 1) {
+      const d = adj[i].length;
+      const cls = ['net-node'];
+      if (selected !== null) {
+        if (i === selected) cls.push('selected');
+        else if (nb.has(i)) cls.push('reach');
+        else if (comp[i] === comp[selected]) cls.push('unreach');
+        else cls.push('dim');
+      }
+      const c = svgEl('circle', { cx: pos[i].x.toFixed(1), cy: pos[i].y.toFixed(1), r: 5 + Math.min(9, d * 1.2), fill: color(regionOf[i]), class: cls.join(' '), tabindex: 0, role: 'button' });
+      c.append(svgEl('title', {}, 'VPC #' + (i + 1) + (regionOf[i] ? '（' + regionOf[i] + '）' : '') + '：ピアリング ' + d + ' 本'));
+      const pick = (ev) => { ev.stopPropagation(); selected = selected === i ? null : i; renderNetwork(); };
+      c.addEventListener('click', pick);
+      c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(ev); } });
+      svg.append(c);
+      if (showLabels) svg.append(svgEl('text', { x: (pos[i].x + 9 + Math.min(9, d * 1.2)).toFixed(1), y: (pos[i].y + 4).toFixed(1), class: 'net-label' }, '#' + (i + 1)));
+    }
+    svg.onclick = () => { if (selected !== null) { selected = null; renderNetwork(); } };
+
+    names.forEach((r) => {
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = color(r);
+      item.append(sw, document.createTextNode(r || 'リージョンなし（ランダム）'));
+      legend.append(item);
+    });
+    if (names.length > 1) {
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      item.textContent = '点線：リージョンをまたぐピアリング';
+      legend.append(item);
+    }
+    if (selected !== null) {
+      const same = comp.filter((x) => x === comp[selected]).length - 1;
+      info.textContent = 'VPC #' + (selected + 1) + ' から直接通信できる VPC：' + nb.size + ' 個／同じかたまりにいるのに直接は届かない VPC：' + (same - nb.size) + ' 個（赤い枠）';
+    } else {
+      info.textContent = '点をクリックすると、その VPC から直接通信できる VPC を強調します。点の大きさはピアリングの本数です。';
+    }
+  }
+
   // ---------- 描画 ----------
   function renderInventory() {
     const cards = $('inv-cards');
@@ -143,7 +237,9 @@
   function update(newGraph) {
     graph = newGraph;
     result = graph ? G.analyze(graph) : null;
+    selected = null;
     renderInventory();
+    renderNetwork();
     renderCost();
   }
 

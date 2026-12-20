@@ -49,6 +49,12 @@
       <h2 id="inv-title">2. 棚卸し</h2>
       <div class="cards" id="inv-cards"></div>
       <p class="caption">同じかたまり（連結成分）にいる VPC の組み合わせのうち、直接ピアリングしている組み合わせだけが通信できます。ピアリングは推移しないためです。</p>
+      <figure>
+        <figcaption>つながり方の図（点：VPC、線：ピアリング。番号は読み込んだ順で、元の ID は表示しません）</figcaption>
+        <svg id="network-chart" viewBox="0 0 960 480" role="img" aria-label="VPC とピアリングのつながり方の図"></svg>
+        <div class="legend" id="network-legend"></div>
+        <p class="hint" id="network-info" aria-live="polite"></p>
+      </figure>
       <div class="charts">
         <figure>
           <figcaption>次数（1つの VPC のピアリング数）の分布</figcaption>
